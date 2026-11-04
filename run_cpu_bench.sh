@@ -4,7 +4,7 @@
 #SBATCH --error=./output/cpu_bench_%j.err
 #SBATCH --cluster=chip-cpu
 #SBATCH --nodes=1
-#SBATCH --partition=general
+#SBATCH --partition=support
 #SBATCH --account=pi_doit
 #SBATCH --qos=support
 #SBATCH --time=00:10:00
