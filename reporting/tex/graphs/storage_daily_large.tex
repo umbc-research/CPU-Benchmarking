@@ -1,0 +1,46 @@
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={
+    group size=2 by 2,
+    horizontal sep=1.5cm,
+    vertical sep=1.8cm,
+  },
+  width=0.46\textwidth,
+  height=4.8cm,
+  dailyPlotStyle,
+]
+
+% (1,1) HDD Rand Read 1M
+\nextgroupplot[
+  title={Ceph HDD -- Rand Read (1M)},
+  legend columns=3,
+  legend to name=storageLargeLegend,
+]
+\addplot+[series1t] table[col sep=comma, x=date, y=randread_large_1t_mean] {build/data/storage_daily_ceph_hdd.csv};
+\addplot+[series2t] table[col sep=comma, x=date, y=randread_large_2t_mean] {build/data/storage_daily_ceph_hdd.csv};
+\addplot+[series4t] table[col sep=comma, x=date, y=randread_large_4t_mean] {build/data/storage_daily_ceph_hdd.csv};
+\legend{1 thread, 2 threads, 4 threads}
+
+% (1,2) HDD Rand Write 1M
+\nextgroupplot[title={Ceph HDD -- Rand Write (1M)}]
+\addplot+[series1t] table[col sep=comma, x=date, y=randwrite_large_1t_mean] {build/data/storage_daily_ceph_hdd.csv};
+\addplot+[series2t] table[col sep=comma, x=date, y=randwrite_large_2t_mean] {build/data/storage_daily_ceph_hdd.csv};
+\addplot+[series4t] table[col sep=comma, x=date, y=randwrite_large_4t_mean] {build/data/storage_daily_ceph_hdd.csv};
+
+% (2,1) NVMe Rand Read 1M
+\nextgroupplot[title={Ceph NVMe -- Rand Read (1M)}]
+\addplot+[series1t] table[col sep=comma, x=date, y=randread_large_1t_mean] {build/data/storage_daily_ceph_nvme.csv};
+\addplot+[series2t] table[col sep=comma, x=date, y=randread_large_2t_mean] {build/data/storage_daily_ceph_nvme.csv};
+\addplot+[series4t] table[col sep=comma, x=date, y=randread_large_4t_mean] {build/data/storage_daily_ceph_nvme.csv};
+
+% (2,2) NVMe Rand Write 1M
+\nextgroupplot[title={Ceph NVMe -- Rand Write (1M)}]
+\addplot+[series1t] table[col sep=comma, x=date, y=randwrite_large_1t_mean] {build/data/storage_daily_ceph_nvme.csv};
+\addplot+[series2t] table[col sep=comma, x=date, y=randwrite_large_2t_mean] {build/data/storage_daily_ceph_nvme.csv};
+\addplot+[series4t] table[col sep=comma, x=date, y=randwrite_large_4t_mean] {build/data/storage_daily_ceph_nvme.csv};
+
+\end{groupplot}
+\end{tikzpicture}
+
+\vspace{4pt}
+\pgfplotslegendfromname{storageLargeLegend}

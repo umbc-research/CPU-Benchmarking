@@ -1,0 +1,19 @@
+\section{Storage Performance (Ceph FIO)}
+
+Daily mean throughput across \textbf{\storageRunCount} benchmark runs on \textbf{\storageNodeCount} compute nodes spanning \textbf{\storageDayCount} active days. Line breaks indicate days with no recorded runs.
+
+\begin{figure}[htbp]
+  \centering
+  \input{tex/graphs/storage_daily_large.tex}
+  \caption{Daily average random throughput for \textbf{1M block size} (large I/O) across \texttt{ceph\_hdd} and \texttt{ceph\_nvme}.}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \input{tex/graphs/storage_daily_small.tex}
+  \caption{Daily average random throughput for \textbf{4k block size} (small I/O) across \texttt{ceph\_hdd} and \texttt{ceph\_nvme}.}
+\end{figure}
+
+\clearpage
+\subsection{Summary Statistics}
+\input{build/data/storage_summary_table.tex}

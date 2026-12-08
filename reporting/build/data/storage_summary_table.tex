@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Storage daily-mean throughput summary (MiB/s). Worst Day shows the lowest daily mean observed in the reporting window.}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Workload & Threads & HDD Mean & HDD Worst Day & NVMe Mean & NVMe Worst Day \\
+\midrule
+1M Rand Read & 1t & 92.79 & 65.08 (11/19) & 181.17 & 131.14 (12/02) \\
+1M Rand Read & 2t & 153.76 & 112.40 (12/03) & 226.46 & 158.04 (12/03) \\
+1M Rand Read & 4t & 234.32 & 155.36 (12/03) & 281.00 & 177.53 (12/03) \\
+\addlinespace[4pt]
+1M Rand Write & 1t & 18.86 & 12.10 (12/03) & 188.50 & 162.26 (11/19) \\
+1M Rand Write & 2t & 36.35 & 19.40 (12/03) & 278.72 & 201.20 (11/19) \\
+1M Rand Write & 4t & 66.70 & 35.08 (12/03) & 382.22 & 209.54 (12/03) \\
+\addlinespace[4pt]
+4k Rand Read & 1t & 3.66 & 2.38 (11/19) & 9.27 & 5.17 (11/21) \\
+4k Rand Read & 2t & 6.97 & 3.69 (12/03) & 20.33 & 14.15 (11/21) \\
+4k Rand Read & 4t & 13.73 & 7.28 (12/03) & 41.18 & 29.70 (12/07) \\
+\addlinespace[4pt]
+4k Rand Write & 1t & 0.09 & 0.04 (12/03) & 4.54 & 2.96 (11/21) \\
+4k Rand Write & 2t & 0.17 & 0.07 (12/03) & 9.61 & 8.18 (12/06) \\
+4k Rand Write & 4t & 0.30 & 0.12 (12/03) & 18.34 & 14.64 (12/06) \\
+\bottomrule
+\end{tabular}
+\end{table}
