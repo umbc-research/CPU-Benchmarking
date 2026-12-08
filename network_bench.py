@@ -1,12 +1,16 @@
-import os
-import sys
-import subprocess
+from datetime import datetime
 import json
+import os
 import re
+import subprocess
+import sys
 
 def run_omb_benchmark():
     slurm_submit_dir = os.environ.get("SLURM_SUBMIT_DIR", os.getcwd())
     job_id = os.environ.get("SLURM_JOB_ID", "local")
+    now = datetime.now().astimezone()
+    iso_timestamp = now.isoformat(timespec="seconds")
+    file_timestamp = os.environ.get("BENCH_TIMESTAMP") or now.strftime("%Y%m%d_%H%M%S")
     omb_dir = os.path.join(slurm_submit_dir, "omb", "libexec", "osu-micro-benchmarks", "mpi", "pt2pt")
 
     latency_bin = os.path.join(omb_dir, "osu_latency")
@@ -50,6 +54,7 @@ def run_omb_benchmark():
     peak_bw_gbps = round((peak_bw_mbps * 8) / 1000.0, 2)
 
     results = {
+        "timestamp": iso_timestamp,
         "job_id": job_id,
         "nodes": node_list,
         "latency_us": latency_us,
@@ -59,12 +64,13 @@ def run_omb_benchmark():
 
     print("\n--------------------------------------------------")
     print(f" OSU MICRO-BENCHMARK RESULTS ({node_list})")
+    print(f" Timestamp:               {iso_timestamp}")
     print(f" Wire Latency (4-byte):   {latency_us} us")
     print(f" Peak Throughput Speed:   {peak_bw_mbps} MB/s ({peak_bw_gbps} Gbps)")
     print("--------------------------------------------------\n")
 
     os.makedirs("output", exist_ok=True)
-    out_file = os.path.join("output", f"network_omb_{job_id}.json")
+    out_file = os.path.join("output", f"network_omb_{job_id}_{file_timestamp}.json")
     with open(out_file, "w") as f:
         json.dump(results, f, indent=2)
     print(f"Saved JSON metrics to {out_file}")

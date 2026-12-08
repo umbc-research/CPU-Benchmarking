@@ -1,3 +1,4 @@
+from datetime import datetime
 import os
 import sys
 import time
@@ -111,7 +112,9 @@ def main():
     check_fio_installed()
     node_name = platform.node().split('.')[0]
     job_id = os.environ.get("SLURM_JOB_ID", "local")
-    timestamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    now = datetime.now().astimezone()
+    timestamp = now.isoformat(timespec="seconds")
+    file_timestamp = os.environ.get("BENCH_TIMESTAMP") or now.strftime("%Y%m%d_%H%M%S")
 
     print("==================================================")
     print(f" HPC CEPH OSD STORAGE PROFILER")
@@ -132,7 +135,7 @@ def main():
             all_results["volumes"][vol_key] = res
 
     os.makedirs("output", exist_ok=True)
-    out_file = os.path.join("output", f"storage_fio_{node_name}_{job_id}.json")
+    out_file = os.path.join("output", f"storage_fio_{node_name}_{job_id}_{file_timestamp}.json")
     with open(out_file, "w") as f:
         json.dump(all_results, f, indent=2)
 

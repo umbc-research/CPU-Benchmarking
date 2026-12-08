@@ -1,17 +1,22 @@
-import time
+from datetime import datetime
+import json
 import os
 import platform
-import json
+import time
 import numpy as np
 
 def run_stream_benchmark(array_size=80000000, iterations=10):
     node_name = platform.node().split('.')[0]
     cpu_count = os.cpu_count()
     job_id = os.environ.get("SLURM_JOB_ID", "local")
+    now = datetime.now().astimezone()
+    iso_timestamp = now.isoformat(timespec="seconds")
+    file_timestamp = os.environ.get("BENCH_TIMESTAMP") or now.strftime("%Y%m%d_%H%M%S")
 
     print("==================================================")
     print(f" HPC MEMORY (STREAM) BENCHMARK")
     print(f" Node: {node_name} | Job ID: {job_id}")
+    print(f" Timestamp: {iso_timestamp}")
     print(f" CPU Cores: {cpu_count}")
     print(f" Array Size: {array_size:,} float64 elements (~{round(array_size * 8 / 1e6, 2)} MB / array)")
     print("==================================================\n")
@@ -60,6 +65,7 @@ def run_stream_benchmark(array_size=80000000, iterations=10):
     bw_triad = round((bytes_triad / min(times_triad)) / 1e9, 2)
 
     results = {
+        "timestamp": iso_timestamp,
         "node": node_name,
         "job_id": job_id,
         "cores": cpu_count,
@@ -78,7 +84,7 @@ def run_stream_benchmark(array_size=80000000, iterations=10):
     print("--------------------------------------------------\n")
 
     os.makedirs("output", exist_ok=True)
-    out_file = os.path.join("output", f"memory_{node_name}_{job_id}.json")
+    out_file = os.path.join("output", f"memory_{node_name}_{job_id}_{file_timestamp}.json")
     with open(out_file, "w") as f:
         json.dump(results, f, indent=2)
     print(f"Saved JSON metrics to {out_file}")
