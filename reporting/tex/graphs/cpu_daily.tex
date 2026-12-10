@@ -1,0 +1,19 @@
+\begin{tikzpicture}
+\begin{axis}[
+  dailyPlotStyle,
+  width=0.92\textwidth,
+  height=6.5cm,
+  title={DGEMM Average Throughput by Partition},
+  ylabel={GFLOPS},
+  legend columns=3,
+  legend to name=cpuLegend,
+]
+\addplot+[series2018] table[col sep=comma, x=date, y=avg_gflops_mean] {build/data/cpu_daily_2018.csv};
+\addplot+[series2021] table[col sep=comma, x=date, y=avg_gflops_mean] {build/data/cpu_daily_2021.csv};
+\addplot+[series2024] table[col sep=comma, x=date, y=avg_gflops_mean] {build/data/cpu_daily_2024.csv};
+\legend{2018 (36 cores), 2021 (48 cores), 2024 (64 cores)}
+\end{axis}
+\end{tikzpicture}
+
+\vspace{4pt}
+\pgfplotslegendfromname{cpuLegend}

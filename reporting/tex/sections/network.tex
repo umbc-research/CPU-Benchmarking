@@ -1,0 +1,12 @@
+\section{Network Performance (OSU Micro-Benchmarks)}
+
+Daily mean point-to-point results across \textbf{\networkRunCount} node-pair tests spanning \textbf{\networkDayCount} active days. The interconnect is uniform across Slurm partitions, so results are aggregated cluster-wide. Line breaks indicate days with no recorded runs.
+
+\begin{figure}[htbp]
+  \centering
+  \input{tex/graphs/network_daily.tex}
+  \caption{Daily average OSU latency ($\mu$s, lower is better) and peak bandwidth (Gbps, higher is better) across all tested node pairs.}
+\end{figure}
+
+\subsection{Summary Statistics}
+\input{build/data/network_summary_table.tex}
