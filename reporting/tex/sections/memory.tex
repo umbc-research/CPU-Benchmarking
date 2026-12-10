@@ -1,0 +1,12 @@
+\section{Memory Performance (STREAM)}
+
+Daily mean memory bandwidth across \textbf{\memoryRunCount} benchmark runs on \textbf{\memoryNodeCount} compute nodes spanning \textbf{\memoryDayCount} active days, grouped by Slurm partition. Line breaks indicate days with no recorded runs.
+
+\begin{figure}[htbp]
+  \centering
+  \input{tex/graphs/memory_daily.tex}
+  \caption{Daily average STREAM \textbf{Triad} bandwidth (GB/s) per Slurm partition. Copy, Scale, and Add kernels are listed in the summary table.}
+\end{figure}
+
+\subsection{Summary Statistics}
+\input{build/data/memory_summary_table.tex}

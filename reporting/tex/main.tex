@@ -1,0 +1,71 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.8in]{geometry}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}
+
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{dateplot, groupplots}
+
+% Shared series palette (colorblind-friendly)
+\definecolor{c1t}{HTML}{1B9E77}
+\definecolor{c2t}{HTML}{D95F02}
+\definecolor{c4t}{HTML}{7570B3}
+
+% Slurm partition palette (CPU / memory sections); reuses the same colorblind-safe hues
+\definecolor{p2018}{HTML}{1B9E77}
+\definecolor{p2021}{HTML}{D95F02}
+\definecolor{p2024}{HTML}{7570B3}
+% Single-series color (network section)
+\definecolor{cnet}{HTML}{1F78B4}
+
+\pgfplotsset{
+  dailyPlotStyle/.style={
+    date coordinates in=x,
+    xticklabel={\month/\day},
+    xticklabel style={rotate=45, anchor=east, font=\scriptsize},
+    yticklabel style={font=\scriptsize},
+    title style={font=\small\bfseries},
+    ylabel={MiB/s},
+    ylabel style={font=\footnotesize},
+    ymin=0,
+    grid=major,
+    grid style={dashed, gray!30},
+    unbounded coords=jump,
+    every axis plot/.append style={thick, mark size=1.6pt},
+  },
+  series1t/.style={color=c1t, mark=*},
+  series2t/.style={color=c2t, mark=square*},
+  series4t/.style={color=c4t, mark=triangle*},
+  series2018/.style={color=p2018, mark=*},
+  series2021/.style={color=p2021, mark=square*},
+  series2024/.style={color=p2024, mark=triangle*},
+  seriesNet/.style={color=cnet, mark=*},
+}
+
+% Generated metadata macros
+\input{build/data/storage_meta.tex}
+\input{build/data/cpu_meta.tex}
+\input{build/data/memory_meta.tex}
+\input{build/data/network_meta.tex}
+
+\title{Cluster Benchmark Report}
+\author{Automated Cluster Telemetry}
+\date{Window: \reportStartDate\ to \reportEndDate\quad (Generated \reportGeneratedDate)}
+
+\begin{document}
+\maketitle
+
+% Modular subsystem sections
+\input{tex/sections/cpu.tex}
+\clearpage
+\input{tex/sections/memory.tex}
+\clearpage
+\input{tex/sections/network.tex}
+\clearpage
+\input{tex/sections/storage.tex}
+
+\end{document}

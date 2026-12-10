@@ -1,0 +1,27 @@
+\begin{tikzpicture}
+\begin{groupplot}[
+  group style={
+    group size=2 by 1,
+    horizontal sep=1.8cm,
+  },
+  width=0.46\textwidth,
+  height=5.2cm,
+  dailyPlotStyle,
+]
+
+% (1,1) Latency
+\nextgroupplot[
+  title={Point-to-Point Latency},
+  ylabel={$\mu$s},
+]
+\addplot+[seriesNet] table[col sep=comma, x=date, y=latency_us_mean] {build/data/network_daily.csv};
+
+% (1,2) Peak bandwidth
+\nextgroupplot[
+  title={Peak Bandwidth},
+  ylabel={Gbps},
+]
+\addplot+[seriesNet] table[col sep=comma, x=date, y=peak_bandwidth_gbps_mean] {build/data/network_daily.csv};
+
+\end{groupplot}
+\end{tikzpicture}

@@ -1,0 +1,12 @@
+\section{CPU Performance (DGEMM)}
+
+Daily mean double-precision matrix-multiply throughput across \textbf{\cpuRunCount} benchmark runs on \textbf{\cpuNodeCount} compute nodes spanning \textbf{\cpuDayCount} active days, grouped by Slurm partition. Line breaks indicate days with no recorded runs.
+
+\begin{figure}[htbp]
+  \centering
+  \input{tex/graphs/cpu_daily.tex}
+  \caption{Daily average DGEMM throughput (GFLOPS) per Slurm partition.}
+\end{figure}
+
+\subsection{Summary Statistics}
+\input{build/data/cpu_summary_table.tex}
