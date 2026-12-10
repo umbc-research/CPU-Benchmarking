@@ -103,6 +103,13 @@ sbatch run_network_bench.sh
 
 Recurring automated runs are triggered via Slurm `scrontab` using `run_scrontab_bench.sh`. All benchmark JSON files are written to `output/`.
 
+After the benchmarks finish, `run_scrontab_bench.sh` submits `run_report.sh` as a separate Slurm job (`sbatch --wait`), so a PDF is generated daily using the default 3-month window. The report runs even if the benchmarks exit non-zero. The scrontab job's own `SLURM_*` allocation variables are stripped before submitting (mirroring `SLURM_ALLOC_ENV_VARS` in `master_bench.py`; keep the two lists in sync). Logs are written to `logs/`:
+
+* `scrontab_run_<timestamp>.log`: benchmark output
+* `report_submit_<timestamp>.log`: `sbatch` submission output
+* `report_<jobid>.out` / `.err`: report job output
+* `scrontab_status.log`: one line per run with the benchmark and report exit codes
+
 ---
 
 ## Telemetry & Data Conventions
