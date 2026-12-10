@@ -17,7 +17,7 @@ def compile_latex(reporting_dir: Path, build_dir: Path) -> Path:
     latexmk = shutil.which("latexmk")
     pdflatex = shutil.which("pdflatex")
 
-    if latexmk:
+    if latexmk and shutil.which("perl"):
         cmds = [
             [
                 latexmk,

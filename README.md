@@ -1,6 +1,6 @@
 # Cluster Benchmarking & Reporting Suite
 
-Automated performance benchmarking and PDF report generation for the `chip-cpu` HPC cluster. Benchmark jobs run via Slurm and write structured JSON telemetry to `output/`. A modular Python + LaTeX (`pgfplots`) pipeline aggregates that telemetry into dated PDF reports.
+Automated performance benchmarking and PDF report generation for the `chip-cpu` HPC cluster. Benchmark jobs run via Slurm and write structured JSON telemetry to `output/`. A modular Python + LaTeX (`pgfplots`) pipeline aggregates that telemetry into dated PDF reports and runs identically on the cluster or a local workstation.
 
 ## Subsystem Status
 
@@ -29,9 +29,9 @@ benchmarking/
 ├── run_scrontab_bench.sh       # Scheduled scrontab runner
 ├── run_report.sh               # Slurm submission script to compile PDF reports
 ├── omb/                        # OSU Micro-Benchmarks source/binaries
-├── output/                     # Raw benchmark JSON results & benchmark Slurm logs
+├── output/                     # Raw benchmark JSON results & benchmark Slurm logs (gitignored)
 ├── logs/                       # Scheduled run logs & report build logs (report_%j.{out,err})
-├── venv/                       # Project Python virtual environment
+├── venv/                       # Cluster Python virtual environment (gitignored)
 ├── old/                        # Deprecated/legacy scripts (excluded from active workflows)
 └── reporting/                  # Modular JSON -> CSV -> LaTeX/pgfplots PDF pipeline
     ├── scripts/
@@ -51,11 +51,12 @@ benchmarking/
 
 ---
 
-## Cluster Environment & Constraints
+## Environments & Constraints
 
+### HPC Cluster (`chip-cpu`)
 * **Login nodes (`chip-login3`) do NOT support environment modules.** Running `module load` fails on login nodes, and LaTeX (`pdflatex`/`latexmk`) is not installed globally.
-* **Compute node compilation is required.** Full PDF builds must run inside a Slurm job (or interactive allocation) where `module load texLive/2026` is available.
-* **Python environment:** Activate `./venv/bin/activate` before running benchmarks or report scripts. The reporting parsers use only the Python standard library to keep dependencies minimal.
+* **Compute node compilation is required.** Full PDF builds on the cluster must run inside a Slurm job (or interactive allocation) where `module load texLive/2026` is available.
+* **Python environment:** Activate `./venv/bin/activate` before running benchmarks.
 * **Standard Slurm directives** used across wrapper scripts:
   ```bash
   #SBATCH --cluster=chip-cpu
@@ -64,9 +65,32 @@ benchmarking/
   #SBATCH --qos=support
   ```
 
+### Local Workstation Development
+Report development and testing can be done entirely locally—`reporting/scripts/*.py` use only the Python standard library (no `venv` or `pip` installs required) and resolve all paths relative to the repo.
+
+1. **Sync sample telemetry from the cluster** into the local (gitignored) `output/` directory:
+   ```bash
+   # macOS / Linux / WSL (pulls JSONs only, skips Slurm .out/.err logs)
+   rsync -avz --include='*.json' --exclude='*' \
+     elliotg2@chip-login3:<remote-repo-path>/output/ ./output/
+
+   # Windows PowerShell (scp fallback)
+   mkdir -Force .\output
+   scp "elliotg2@chip-login3:<remote-repo-path>/output/*.json" .\output\
+   ```
+2. **Install a local LaTeX toolchain** with `pdflatex` on `PATH` (required packages: `pgfplots`, `pgfplotstable`, `booktabs`, `geometry`, `xcolor`, `hyperref`):
+   * **Windows (recommended):** Install MiKTeX (`winget install -e --id MiKTeX.MiKTeX`), restart the terminal, and enable automatic package installs (`initexmf --set-config-value=[MPM]AutoInstall=yes`). `build_report.py` falls back to two passes of `pdflatex`, so `latexmk`/Perl is not needed.
+   * **macOS:** MacTeX, or BasicTeX + `tlmgr install pgfplots pgfplotstable booktabs geometry xcolor hyperref latexmk`.
+   * **Linux:** `texlive-pictures`, `texlive-latex-extra`, and `latexmk`.
+3. **Build locally** (no `module load` or `sbatch` needed):
+   ```bash
+   python reporting/scripts/build_report.py
+   ```
+   Output PDFs are written to `reporting/archive/cluster_report_YYYY-MM-DD.pdf`.
+
 ---
 
-## Running Benchmarks
+## Running Benchmarks (Cluster)
 
 Submit individual subsystem benchmarks from the repository root:
 
@@ -124,18 +148,23 @@ Always read the ISO-8601 `"timestamp"` field **inside** the JSON payload rather 
    * `main.tex` defines shared typography, colorblind-safe series palettes, and reusable `pgfplots` styles (`dailyPlotStyle`), then `\input`s each subsystem's metadata and section file.
    * `sections/<subsystem>.tex` arranges text, figure captions, `\input{tex/graphs/...}`, and `\input{build/data/...}`.
    * `graphs/*.tex` contain standalone `tikzpicture` / `pgfplots` definitions reading exclusively from `build/data/*.csv`.
-3. **Compile & Archive (`reporting/scripts/build_report.py`):** Runs `latexmk -pdf` (falling back to two `pdflatex` passes to resolve shared legend references) with working directory `reporting/` and outputs to `reporting/build/`. Copies the finished PDF to `reporting/archive/cluster_report_YYYY-MM-DD.pdf`.
+3. **Compile & Archive (`reporting/scripts/build_report.py`):** Runs `latexmk -pdf` if available, otherwise falls back to two `pdflatex` passes (to resolve shared legend references) with working directory `reporting/` and outputs to `reporting/build/`. Copies the finished PDF to `reporting/archive/cluster_report_YYYY-MM-DD.pdf`.
 
 ### Generating a Report
 
-**1. Dry-run data parsing on the login node (no LaTeX required):**
+**1. Dry-run data parsing (no LaTeX required; works on login node or locally):**
 ```bash
-source venv/bin/activate
 python reporting/scripts/build_report.py --skip-compile
 ```
-Inspect generated files in `reporting/build/data/` before submitting a Slurm job.
+Inspect generated files in `reporting/build/data/` before compiling.
 
-**2. Build the full PDF on a compute node:**
+**2. Build the full PDF locally:**
+```bash
+python reporting/scripts/build_report.py
+python reporting/scripts/build_report.py --days 7
+```
+
+**3. Build the full PDF on the cluster:**
 ```bash
 # Full history
 sbatch run_report.sh
@@ -147,7 +176,7 @@ sbatch run_report.sh --days 7
 sbatch run_report.sh --since 2026-11-19 --until 2026-12-08 --output-name storage_nov_dec.pdf
 ```
 
-Check build status in `logs/report_<job_id>.out` and retrieve the PDF from `reporting/archive/`.
+Check cluster build logs in `logs/report_<job_id>.out` and retrieve the PDF from `reporting/archive/`.
 
 ### CLI Options (`build_report.py`)
 
@@ -181,4 +210,4 @@ To add reporting for **CPU**, **Memory**, or **Network**, follow the exact patte
 5. **Wire into orchestration & main document:**
    * Import and invoke `parse_<subsystem>.run_parse(...)` in `reporting/scripts/build_report.py`.
    * Add `\input{build/data/<subsystem>_meta.tex}` in the preamble and `\input{tex/sections/<subsystem>.tex}` in the document body of `reporting/tex/main.tex`.
-6. **Verify:** Run `python reporting/scripts/build_report.py --skip-compile` on the login node to inspect CSVs, then submit `sbatch run_report.sh`.
+6. **Verify:** Run `python reporting/scripts/build_report.py` locally (or `--skip-compile` on `chip-login3` followed by `sbatch run_report.sh`).
