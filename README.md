@@ -142,26 +142,30 @@ python3 master_bench.py --nodes c18-01 c21-03 --skip-network
 Example scrontab (`scrontab -e`):
 
 ```bash
-#SCRON --cluster=chip-cpu
-#SCRON --partition=support
+#SCRON --job-name=master_bench
 #SCRON --account=pi_doit
+#SCRON --partition=support
 #SCRON --qos=support
 #SCRON --time=01:00:00
-#SCRON --job-name=bench_scheduler
+#SCRON --cpus-per-task=1
+#SCRON --mem=2G
 #SCRON --output=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_scheduler.out
 #SCRON --error=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_scheduler.err
-0 2 * * * /umbc/rs/pi_doit/users/elliotg2/benchmarking/run_scrontab_bench.sh
+0 2 * * * /bin/bash /umbc/rs/pi_doit/users/elliotg2/benchmarking/run_scrontab_bench.sh
 
-#SCRON --cluster=chip-cpu
-#SCRON --partition=support
+#SCRON --job-name=report_scheduler
 #SCRON --account=pi_doit
+#SCRON --partition=support
 #SCRON --qos=support
 #SCRON --time=00:30:00
-#SCRON --job-name=bench_report_scheduler
+#SCRON --cpus-per-task=1
+#SCRON --mem=1G
 #SCRON --output=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_report.out
 #SCRON --error=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_report.err
-0 4 * * * /umbc/rs/pi_doit/users/elliotg2/benchmarking/run_scrontab_report.sh
+0 4 * * * /bin/bash /umbc/rs/pi_doit/users/elliotg2/benchmarking/run_scrontab_report.sh
 ```
+
+Job names for scheduled wrappers must **not** look like `bench_<node>` / `net_<node>_<node>`; only those patterns are treated as benchmark jobs (skip / stale-cancel logic).
 
 Logs in `logs/`:
 

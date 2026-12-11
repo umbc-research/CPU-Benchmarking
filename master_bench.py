@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import random
+import re
 import subprocess
 import sys
 
@@ -31,6 +32,10 @@ NET_JOB_PREFIX = "net_"
 NODE_SCRIPT = "run_node_bench.sh"
 NET_SCRIPT = "run_network_bench.sh"
 MANIFEST_GLOB = "output/run_manifest_*.json"
+NODE_NAME_PATTERN = r"[A-Za-z]+\d+-\d+"  # e.g. c18-01, c24-52
+BENCH_JOB_NAME_RE = re.compile(
+    rf"^(?:{NODE_JOB_PREFIX}{NODE_NAME_PATTERN}|{NET_JOB_PREFIX}{NODE_NAME_PATTERN}_{NODE_NAME_PATTERN})$"
+)
 
 # Slurm node states that cannot accept benchmark jobs
 UNAVAILABLE_STATE_TOKENS = (
@@ -187,7 +192,8 @@ def get_our_queued_jobs(log):
         if len(parts) != 4:
             continue
         job_id, name, state, submit = parts
-        if not (name.startswith(NODE_JOB_PREFIX) or name.startswith(NET_JOB_PREFIX)):
+        # Only our benchmark jobs: bench_<node> or net_<node>_<node> (not e.g. bench_report)
+        if not BENCH_JOB_NAME_RE.match(name):
             continue
         try:
             submit_dt = datetime.fromisoformat(submit)
