@@ -1,0 +1,47 @@
+# UMBC CHIP HPC Workflow Rules
+
+## Session Startup
+- At the start of a cluster testing session, call `connect_hpc` (user enters password/Duo in local popup), then call `set_workspace` with the target cluster path (for this repo: `/umbc/rs/pi_doit/users/elliotg2/benchmarking`).
+- Never ask the user for their password in chat.
+
+## Code Sync Workflow
+- Make all code edits locally first.
+- **Quick iteration (1–3 edited files):** Use `upload_files` to push only the specific modified files directly into the active cluster workspace for testing (never upload `venv`, `.git`, or large data/log directories). Once tested and working, commit and push locally so Git stays clean.
+- **Branch switches or multi-file/committed changes:** Commit and push locally, then call `git_pull` on the cluster.
+- **Retrieving artifacts:** Use `download_file` to pull small output artifacts (e.g., generated PDFs, summary CSVs, plots) back to the local workspace for inspection.
+- Before calling `sbatch`, verify that any `--output` / `--error` parent directory (e.g., `./output` or `./logs`) exists so Slurm does not silently drop logs.
+
+## Login Node Etiquette
+- NEVER load Lmod modules or run compute-heavy workloads on the login node (`chip-login*`).
+- Put all `module load` commands, venv activations, benchmarks, and tests inside Slurm batch scripts and submit them via `sbatch`.
+- Only use `run_script` or `run_python` for trivial, sub-second helper commands.
+- After submitting a job, monitor with `squeue`, check exit status/OOM with `sacct`, and inspect logs with `tail_file`.
+
+## Standard `chip-cpu` Slurm Template
+Use this working configuration as the default baseline for CPU jobs:
+
+```
+#!/bin/bash
+#SBATCH --job-name=cpu_bench
+#SBATCH --output=./output/cpu_bench_%j.out
+#SBATCH --error=./output/cpu_bench_%j.err
+#SBATCH --cluster=chip-cpu
+#SBATCH --nodes=1
+#SBATCH --partition=support
+#SBATCH --account=pi_doit
+#SBATCH --qos=support
+#SBATCH --time=00:10:00
+#SBATCH --mem=16G
+
+export OMP_NUM_THREADS=${SLURM_CPUS_ON_NODE:-$(nproc)}
+export MKL_NUM_THREADS=$OMP_NUM_THREADS
+export OPENBLAS_NUM_THREADS=$OMP_NUM_THREADS
+
+cd $SLURM_SUBMIT_DIR
+source venv/bin/activate
+
+python cpu_bench.py
+```
+GPU Jobs (chip-gpu)
+
+Check sinfo(cluster="chip-gpu") before writing --partition or --gres flags for GPU batch scripts, and confirm GPU resource flags with the user before submitting.
