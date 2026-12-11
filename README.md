@@ -17,16 +17,18 @@ Automated performance benchmarking and PDF report generation for the `chip-cpu` 
 
 ```text
 benchmarking/
-├── master_bench.py             # Top-level benchmark coordinator
+├── master_bench.py             # Submit-and-forget coordinator (all nodes, manifests, network pairing)
 ├── cpu_bench.py                # CPU benchmark implementation
 ├── memory_bench.py             # Memory benchmark implementation
 ├── network_bench.py            # Network benchmark implementation (uses omb/)
 ├── storage_bench.py            # Ceph FIO storage benchmark (MiB/s)
+├── run_node_bench.sh           # Per-node exclusive job: cpu -> memory -> storage (sequential)
 ├── run_cpu_bench.sh            # Slurm submission script for CPU
 ├── run_memory_bench.sh         # Slurm submission script for memory
 ├── run_network_bench.sh        # Slurm submission script for network
 ├── run_storage_bench.sh        # Slurm submission script for storage
-├── run_scrontab_bench.sh       # Scheduled scrontab runner
+├── run_scrontab_bench.sh       # Scheduled scrontab runner (benchmark submitter)
+├── run_scrontab_report.sh      # Scheduled scrontab runner (daily PDF report)
 ├── run_report.sh               # Slurm submission script to compile PDF reports
 ├── omb/                        # OSU Micro-Benchmarks source/binaries
 ├── output/                     # Raw benchmark JSON results & benchmark Slurm logs (gitignored)
@@ -95,20 +97,80 @@ Report development and testing can be done entirely locally—`reporting/scripts
 Submit individual subsystem benchmarks from the repository root:
 
 ```bash
+sbatch run_node_bench.sh        # cpu -> memory -> storage, sequentially, --exclusive
 sbatch run_storage_bench.sh
 sbatch run_cpu_bench.sh
 sbatch run_memory_bench.sh
 sbatch run_network_bench.sh
 ```
 
-Recurring automated runs are triggered via Slurm `scrontab` using `run_scrontab_bench.sh`. All benchmark JSON files are written to `output/`.
+### Scheduled runs (submit-and-forget)
 
-After the benchmarks finish, `run_scrontab_bench.sh` submits `run_report.sh` as a separate Slurm job (`sbatch --wait`), so a PDF is generated daily using the default 3-month window. The report runs even if the benchmarks exit non-zero. The scrontab job's own `SLURM_*` allocation variables are stripped before submitting (mirroring `SLURM_ALLOC_ENV_VARS` in `master_bench.py`; keep the two lists in sync). Logs are written to `logs/`:
+`run_scrontab_bench.sh` (daily scrontab entry) runs `master_bench.py`, which **submits jobs and exits** (no `sbatch --wait`):
 
-* `scrontab_run_<timestamp>.log`: benchmark output
-* `report_submit_<timestamp>.log`: `sbatch` submission output
+1. **Resolve** earlier `output/run_manifest_*.json` files: queries `sacct` and updates job statuses.
+2. **Stale cleanup:** cancels *our own* `PENDING` benchmark jobs older than `--stale-days` (default 14). Nothing else is ever cancelled, so queued jobs keep their place behind long-running user jobs.
+3. **Every node** in partitions `2018 2021 2024` gets one `--exclusive` job (`bench_<node>`, `run_node_bench.sh`) that runs cpu → memory → storage **sequentially**. Nodes are skipped if down/drained, or if a `bench_<node>` job of ours is still pending/running.
+4. **Network:** each node gets **one** partner (`net_<a>_<b>`, `run_network_bench.sh`, `--exclusive`). Busy nodes are paired with random idle partners so a pair rarely waits on two busy nodes; leftovers are paired idle–idle, then busy–busy. Nodes with a network job still queued are skipped.
+5. Writes `output/run_manifest_<timestamp>.json`.
+
+| Manifest status | Meaning |
+| :--- | :--- |
+| `skipped_down` | Node down/drained/maint/not responding (Slurm state recorded) |
+| `skipped_already_queued` | Our job for this node from an earlier day is still queued/running (node is busy) |
+| `submit_failed` | `sbatch` rejected the job (e.g. QOS submit limit); submitter exits with rc=2 |
+| `submitted` → `pending` / `running` | Waiting in queue / running (updated on the next run) |
+| `completed` | Job finished with exit 0 |
+| `crashed` | `FAILED`, `TIMEOUT`, `OUT_OF_MEMORY`, `NODE_FAIL`, ... (`run_node_bench.sh` exits 1 if any test failed) |
+| `cancelled` | Job was cancelled (e.g. stale cleanup) |
+| `unpaired` | Odd node out in network pairing that day |
+
+Useful commands:
+
+```bash
+python3 master_bench.py --dry-run          # show the plan, submit/cancel/write nothing
+python3 master_bench.py --resolve-only     # refresh statuses in existing manifests only
+python3 master_bench.py --nodes c18-01 c21-03 --skip-network
+```
+
+> **Methodology change:** data before the switch to `run_node_bench.sh` ran cpu/memory/storage **concurrently** on shared (non-exclusive) nodes and is not strictly comparable with later data. Manifests from the new scheme carry `"methodology": "sequential-exclusive-v2"`. `old/master_bench_fullmesh.py` is the previous full-mesh coordinator.
+
+### Daily PDF report
+
+`run_scrontab_report.sh` is a **separate** scrontab entry that submits `run_report.sh` (`sbatch --wait`), so a slow benchmark day can never block the PDF. Late-finishing jobs still land on the correct day because parsers use the JSON's internal timestamp. Both wrappers strip the scrontab job's `SLURM_*` allocation variables before submitting (keep in sync with `SLURM_ALLOC_ENV_VARS` in `master_bench.py`).
+
+Example scrontab (`scrontab -e`):
+
+```bash
+#SCRON --cluster=chip-cpu
+#SCRON --partition=support
+#SCRON --account=pi_doit
+#SCRON --qos=support
+#SCRON --time=01:00:00
+#SCRON --job-name=bench_scheduler
+#SCRON --output=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_scheduler.out
+#SCRON --error=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_scheduler.err
+0 2 * * * /umbc/rs/pi_doit/users/elliotg2/benchmarking/run_scrontab_bench.sh
+
+#SCRON --cluster=chip-cpu
+#SCRON --partition=support
+#SCRON --account=pi_doit
+#SCRON --qos=support
+#SCRON --time=00:30:00
+#SCRON --job-name=bench_report_scheduler
+#SCRON --output=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_report.out
+#SCRON --error=/umbc/rs/pi_doit/users/elliotg2/benchmarking/logs/scrontab_report.err
+0 4 * * * /umbc/rs/pi_doit/users/elliotg2/benchmarking/run_scrontab_report.sh
+```
+
+Logs in `logs/`:
+
+* `scrontab_run_<timestamp>.log`: submitter output (per-node / per-pair decisions)
+* `report_submit_<timestamp>.log`: report `sbatch` output
 * `report_<jobid>.out` / `.err`: report job output
-* `scrontab_status.log`: one line per run with the benchmark and report exit codes
+* `scrontab_status.log`: one line per submitter run and per report run with exit codes
+
+Per-node job logs: `output/node_bench_<jobid>.out/.err`; network: `output/network_bench_<jobid>.out/.err`.
 
 ---
 
